@@ -1,0 +1,219 @@
+{
+  "name": "Artha AI - Autonomous Bill Negotiator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "artha-input",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a4b620da-dcde-4ba6-92c1-23b8ffdc7979",
+      "name": "Webhook",
+      "webhookId": "f26725fa-26b0-4fef-abe2-fce76570d253"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\"You are the Artha Sentry. Your goal is to analyze the notification text from the webhook. If it is a financial bill or a trial expiry, identify the company name and the amount. If it is high-risk, prepare to search for a cancellation policy.\" {{ $json.body.message }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        288,
+        0
+      ],
+      "id": "09272d36-3432-44d7-87c1-94cdc42a7223",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        224
+      ],
+      "id": "0eba3216-19f1-4dd2-98d8-0734660c43fd",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "anulj1xjdamYYLo9",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "{{ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        480,
+        224
+      ],
+      "id": "54d45835-b217-49ca-b7e8-80717e403151",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "xHon8cYVjhZh2Zfu",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "my_robot_memory",
+        "contextWindowLength": "={{ 5 }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        224
+      ],
+      "id": "c341020c-2eab-49a1-bfdc-444033788e6e",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "navaneethapantala@gmail.com",
+        "subject": "={{ $node[\"AI Agent\"].json[\"company\"] }}",
+        "message": "=\"Artha AI has analyzed your notification and researched a strategy.\n\nResearch Found: {{ $json.output }}\n\nPlease click the button below to authorize me to send this negotiation/cancellation email to the provider.\"",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        0
+      ],
+      "id": "8dee88ac-f15d-4ce2-9921-2395841027c1",
+      "name": "Send message and wait for response",
+      "webhookId": "741d6d19-0726-4934-8185-b9c0c806edee",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "S5eCcTT4ipqhJOfb",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "navaneethapantala@gmail.com",
+        "toEmail": "navaneethapantala@gmail.com",
+        "subject": "=Negotiation Request: Account Review for Navaneetha",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        912,
+        0
+      ],
+      "id": "389bde0d-060a-4795-82a0-272356026006",
+      "name": "Send an Email",
+      "webhookId": "1ef62dbc-d9cd-462b-b453-0e5dcec49fca",
+      "credentials": {
+        "smtp": {
+          "id": "GDdfjrcuYt16bKsy",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c3d4adaa-ac03-402f-92d9-d938e17934dc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "26886eda2b3ff9a27bf0dd07c791f1b019f282de10cd3a4ea26f594868a510b3"
+  },
+  "id": "ARay0M9UhsRtle7A",
+  "tags": []
+}
